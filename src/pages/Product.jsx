@@ -4,6 +4,7 @@ import { CATEGORIES, formatPrice, getProduct, PRODUCTS } from '../data/products'
 import MerchImage from '../components/MerchImage'
 import { Badge, ProductCard, Qty, Stars, Win } from '../components/ui'
 import { useShop } from '../store/ShopContext'
+import { Lightbox } from '../components/win7'
 import NotFound from './NotFound'
 
 const SIZE_TABLE = [
@@ -24,6 +25,7 @@ export default function Product() {
   const [qty, setQty] = useState(1)
   const [tab, setTab] = useState('desc')
   const [sizeError, setSizeError] = useState(false)
+  const [zoom, setZoom] = useState(false)
   const [lastId, setLastId] = useState(id)
 
   if (lastId !== id) {
@@ -58,8 +60,16 @@ export default function Product() {
         <div className="pdp">
           <div className="pdp-img">
             <Badge kind={product.badge} />
-            <MerchImage product={product} colorId={color} />
+            <button type="button" className="zoom-btn" onClick={() => setZoom(true)} title="Увеличить">
+              <MerchImage product={product} colorId={color} className="reflect" />
+              <span className="zoom-hint">🔍 Нажмите, чтобы увеличить</span>
+            </button>
             <p className="reflection-note">* фото условное, принт — настоящий</p>
+            {zoom && (
+              <Lightbox caption={product.name} onClose={() => setZoom(false)}>
+                <MerchImage product={product} colorId={color} />
+              </Lightbox>
+            )}
           </div>
           <div className="pdp-info">
             <h1 className="glossy-h">{product.name}</h1>

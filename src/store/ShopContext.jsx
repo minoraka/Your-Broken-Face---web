@@ -61,14 +61,14 @@ export function ShopProvider({ children }) {
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 3500)
+    const t = setTimeout(() => setToast(null), 4500)
     return () => clearTimeout(t)
   }, [toast])
 
   const addToCart = useCallback((line) => {
     dispatch({ type: 'add', line })
     const p = getProduct(line.id)
-    setToast({ title: 'Добавлено в корзину', text: `${p.name}${line.size ? `, ${line.size}` : ''} × ${line.qty}` })
+    setToast({ title: 'Добавлено в корзину', text: `${p.name}${line.size ? `, ${line.size}` : ''} × ${line.qty}`, link: { to: '/cart', label: 'Перейти в корзину' } })
   }, [])
 
   const value = useMemo(() => {
@@ -92,6 +92,7 @@ export function ShopProvider({ children }) {
       wishlist: state.wishlist,
       toast,
       dismissToast: () => setToast(null),
+      notify: (title, text, link) => setToast({ title, text, link }),
       addToCart,
       setQty: (key, qty) => dispatch({ type: 'qty', key, qty }),
       remove: (key) => dispatch({ type: 'remove', key }),

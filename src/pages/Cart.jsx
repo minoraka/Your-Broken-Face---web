@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import MerchImage from '../components/MerchImage'
 import { Qty, Win } from '../components/ui'
+import { Dialog, Progress } from '../components/win7'
 import { formatPrice } from '../data/products'
 import { lineKey, useShop } from '../store/ShopContext'
 
@@ -66,7 +67,8 @@ function Promo() {
 }
 
 export default function Cart() {
-  const { lines, setQty, remove, shipping, subtotal, discount } = useShop()
+  const { lines, setQty, remove, clear, shipping, subtotal, discount } = useShop()
+  const [confirmClear, setConfirmClear] = useState(false)
   if (!lines.length)
     return (
       <Win title="Корзина" icon="🛒">
@@ -133,7 +135,44 @@ export default function Cart() {
       <div className="cart-bottom">
         <div>
           <Promo />
-          {shipping > 0 && <p className="hint">Добавьте товаров ещё на {toFree.toLocaleString('ru-RU')} сом — доставка станет бесплатной.</p>}
+          <div className="free-ship">
+            <p className="hint">
+              {shipping > 0 ? `До бесплатной доставки: ещё ${toFree.toLocaleString('ru-RU')} сом` : 'Доставка бесплатная!'}
+            </p>
+            <Progress value={((subtotal - discount) / 5000) * 100} label="Прогресс до бесплатной доставки" />
+          </div>
+          <p>
+            <button type="button" className="w7btn" onClick={() => setConfirmClear(true)}>
+              🗑️ Очистить корзину
+            </button>
+          </p>
+          {confirmClear && (
+            <Dialog title="Очистка корзины" onClose={() => setConfirmClear(false)}>
+              <div className="msgbox">
+                <span className="msgbox-ico" aria-hidden>
+                  ⚠️
+                </span>
+                <p>
+                  Вы действительно хотите безвозвратно удалить все товары ({lines.length}) из корзины?
+                </p>
+              </div>
+              <div className="dialog-foot">
+                <button
+                  type="button"
+                  className="w7btn"
+                  onClick={() => {
+                    clear()
+                    setConfirmClear(false)
+                  }}
+                >
+                  Да
+                </button>
+                <button type="button" className="w7btn" onClick={() => setConfirmClear(false)}>
+                  Нет
+                </button>
+              </div>
+            </Dialog>
+          )}
           <Link to="/catalog">« Продолжить покупки</Link>
         </div>
         <Summary>

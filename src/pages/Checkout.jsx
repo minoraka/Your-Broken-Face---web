@@ -4,6 +4,7 @@ import { Win } from '../components/ui'
 import { formatPrice } from '../data/products'
 import { useShop } from '../store/ShopContext'
 import { Summary } from './Cart'
+import { Progress, Uac } from '../components/win7'
 
 const DELIVERY = [
   { id: 'courier', name: 'Курьер по Бишкеку (1–2 дня)' },
@@ -31,6 +32,8 @@ export default function Checkout() {
   const [f, setF] = useState({ name: '', phone: '', email: '', city: 'Бишкек', address: '', delivery: 'courier', payment: 'card', comment: '', agree: false })
   const [errors, setErrors] = useState({})
   const [order, setOrder] = useState(null)
+  const [uac, setUac] = useState(false)
+  const [sending, setSending] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
   if (order)
@@ -55,10 +58,29 @@ export default function Checkout() {
     const errs = validate(f)
     setErrors(errs)
     if (Object.keys(errs).length) return
-    // TODO: здесь будет запрос к бэкенду
-    setOrder({ id: Math.floor(100000 + Math.random() * 900000), total, phone: f.phone })
-    clear()
+    setUac(true)
   }
+
+  const confirm = () => {
+    setUac(false)
+    setSending(true)
+    // TODO: здесь будет запрос к бэкенду вместо таймера
+    setTimeout(() => {
+      setOrder({ id: Math.floor(100000 + Math.random() * 900000), total, phone: f.phone })
+      clear()
+      setSending(false)
+    }, 1600)
+  }
+
+  if (sending)
+    return (
+      <Win title="Отправка заказа" icon="📨" resizable={false}>
+        <div className="empty">
+          <p>Отправляем заказ группе. Не закрывайте окно…</p>
+          <Progress indeterminate label="Отправка заказа" />
+        </div>
+      </Win>
+    )
 
   const field = (k, label, props = {}) => (
     <label className={`field ${errors[k] ? 'err' : ''}`}>
@@ -128,6 +150,7 @@ export default function Checkout() {
           </Summary>
         </div>
       </form>
+      {uac && <Uac program="Оформление заказа" details={formatPrice(total)} onYes={confirm} onNo={() => setUac(false)} />}
     </Win>
   )
 }

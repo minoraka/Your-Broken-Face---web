@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../assets/logo.png'
 import band from '../assets/band.jpg'
-import { CATEGORIES, GIGS, PRODUCTS } from '../data/products'
+import { CATEGORIES, GIGS, PRODUCTS, formatPrice } from '../data/products'
+import { BootScreen } from './win7'
+import { CursorTrail, GigGadget, OnlineNow, ScrollTop, TagCloud } from './retro'
 import { useShop } from '../store/ShopContext'
 
 function Header() {
@@ -13,6 +15,9 @@ function Header() {
         <Link to="/" className="banner-logo" aria-label="На главную">
           <span className="sr">Your Broken Face — на главную</span>
         </Link>
+        <span className="beta" aria-hidden>
+          beta
+        </span>
       </div>
       <nav className="glossy-nav" aria-label="Главное меню">
         <NavLink to="/" end>
@@ -20,6 +25,7 @@ function Header() {
         </NavLink>
         <NavLink to="/catalog">Каталог</NavLink>
         <NavLink to="/wishlist">Избранное</NavLink>
+        <NavLink to="/guestbook">Гостевая</NavLink>
         <NavLink to="/info">Доставка и оплата</NavLink>
         <NavLink to="/cart" className="nav-cart">
           Корзина <b className="nav-count">{count}</b>
@@ -27,7 +33,7 @@ function Header() {
       </nav>
       <div className="ticker" aria-hidden>
         <div className="ticker-track">
-          ★ Новый сингл PARTY HARD уже на CD! ★ Промокод PARTYHARD — скидка 10% ★ Бесплатная доставка от 5 000 сом ★ 13 декабря — концерт в Lenore Pub ★ MOSH OR DIE ★
+          ★ Новый сингл PARTY HARD уже на CD! ★ Промокод PARTYHARD — скидка 10% ★ Бесплатная доставка от 5 000 сом ★ 13 декабря — концерт в Lenore Pub ★ Кликни правой кнопкой по товару — там кое-что есть ★ MOSH OR DIE ★
         </div>
       </div>
     </header>
@@ -111,6 +117,7 @@ function Sidebar() {
   const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.id === 'all' ? PRODUCTS.length : PRODUCTS.filter((p) => p.category === c.id).length]))
   return (
     <aside className="sidebar">
+      <GigGadget />
       <div className="box">
         <h3 className="box-h">Разделы</h3>
         <ul className="cat-list">
@@ -138,20 +145,40 @@ function Sidebar() {
         <h3 className="box-h">Опрос</h3>
         <Poll />
       </div>
+      <div className="box">
+        <h3 className="box-h">Облако тегов</h3>
+        <TagCloud />
+      </div>
       <div className="box box-center">
         <h3 className="box-h">Ты посетитель №</h3>
         <Counter />
+        <OnlineNow />
       </div>
     </aside>
   )
 }
 
-function Footer() {
+function Footer({ sparkles, setSparkles }) {
+  const { notify } = useShop()
   return (
     <footer className="site-footer">
+      <p className="footer-links">
+        <button type="button" className="link-btn" onClick={() => notify('Добавить в закладки', 'Нажмите Ctrl+D (на Mac — ⌘+D), чтобы сохранить сайт в закладки.')}>
+          ⭐ Добавить в закладки
+        </button>
+        <button type="button" className="link-btn" onClick={() => notify('Сделать стартовой', 'Откройте настройки браузера и укажите этот адрес как домашнюю страницу. Мы не обидимся, если нет.')}>
+          🏠 Сделать стартовой
+        </button>
+        <button type="button" className="link-btn" onClick={() => setSparkles(!sparkles)} aria-pressed={sparkles}>
+          ✨ Блёстки за курсором: {sparkles ? 'вкл' : 'выкл'}
+        </button>
+      </p>
       <div className="buttons88">
         <span className="b88 b88-a">PARTY DEATHCORE</span>
         <span className="b88 b88-b">MOSH OR DIE</span>
+        <span className="b88 b88-e">
+          <i>XHTML</i> 1.0 valid?
+        </span>
         <span className="b88 b88-d">Best viewed 1024×768</span>
       </div>
       <p>© 2007–2026 Your Broken Face. Все права защищены. Копирование принтов карается смертью в мошпите.</p>
@@ -173,8 +200,39 @@ function Clock() {
   )
 }
 
-function Taskbar() {
-  const { count, toast, dismissToast, wishlist } = useShop()
+function StartSearch() {
+  const [q, setQ] = useState('')
+  const needle = q.trim().toLowerCase()
+  const found = needle ? PRODUCTS.filter((p) => p.name.toLowerCase().includes(needle)).slice(0, 6) : []
+  return (
+    <>
+      {needle && (
+        <div className="sm-results">
+          <p className="sm-group">Товары ({found.length})</p>
+          {found.map((p) => (
+            <Link key={p.id} to={`/product/${p.id}`} role="menuitem">
+              {p.name}
+            </Link>
+          ))}
+          {!found.length && <p className="muted">Ничего не найдено.</p>}
+        </div>
+      )}
+      <input
+        className="sm-search"
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Найти товары и разделы"
+        aria-label="Поиск в меню Пуск"
+        autoFocus
+      />
+    </>
+  )
+}
+
+function Taskbar({ onPeek, desktopShown, onToggleDesktop }) {
+  const { count, toast, dismissToast, wishlist, total } = useShop()
+  const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   useEffect(() => {
@@ -194,18 +252,26 @@ function Taskbar() {
       {open && (
         <div className="start-menu" role="menu" onClick={(e) => e.target.closest('a') && setOpen(false)}>
           <div className="sm-left">
-            <Link to="/catalog" role="menuitem">👕 Весь мерч</Link>
-            <Link to="/catalog?cat=music" role="menuitem">💿 Музыка</Link>
-            <Link to="/catalog?cat=posters" role="menuitem">🖼️ Постеры</Link>
-            <Link to="/catalog?cat=stuff" role="menuitem">🎒 Аксессуары</Link>
-            <hr />
-            <Link to="/info" role="menuitem">📦 Доставка и оплата</Link>
+            <div className="sm-items">
+              <Link to="/catalog" role="menuitem">👕 Весь мерч</Link>
+              <Link to="/catalog?cat=music" role="menuitem">💿 Музыка</Link>
+              <Link to="/catalog?cat=posters" role="menuitem">🖼️ Постеры</Link>
+              <Link to="/catalog?cat=stuff" role="menuitem">🎒 Аксессуары</Link>
+              <hr />
+              <Link to="/guestbook" role="menuitem">📖 Гостевая книга</Link>
+              <Link to="/info" role="menuitem">📦 Доставка и оплата</Link>
+            </div>
+            <StartSearch />
           </div>
           <div className="sm-right">
             <img src={logo} alt="" />
             <Link to="/cart" role="menuitem">Корзина ({count})</Link>
             <Link to="/wishlist" role="menuitem">Избранное ({wishlist.length})</Link>
             <Link to="/checkout" role="menuitem">Оформить заказ</Link>
+            <Link to="/" role="menuitem">Главная</Link>
+            <button type="button" className="sm-shutdown" onClick={() => setOpen(false)}>
+              Завершение работы ▸
+            </button>
           </div>
         </div>
       )}
@@ -216,23 +282,54 @@ function Taskbar() {
           </button>
           <b>🦈 {toast.title}</b>
           <p>{toast.text}</p>
-          <Link to="/cart">Перейти в корзину</Link>
+          {toast.link && <Link to={toast.link.to}>{toast.link.label}</Link>}
         </div>
       )}
       <div className="taskbar">
         <button type="button" className="start-orb" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Меню Пуск">
           <span />
         </button>
-        <Link to="/catalog" className="tb-app">👕</Link>
-        <Link to="/cart" className="tb-app tb-cart" aria-label={`Корзина, ${count} шт.`}>
-          🛒{count > 0 && <b>{count}</b>}
+        <Link to="/catalog" className={`tb-app ${pathname.startsWith('/catalog') || pathname.startsWith('/product') ? 'running' : ''}`} aria-label="Каталог">
+          👕
+          <span className="tb-thumb" aria-hidden>
+            <b>Каталог</b>
+            <span>{PRODUCTS.length} товаров</span>
+          </span>
+        </Link>
+        <Link to="/cart" className={`tb-app tb-cart ${pathname === '/cart' || pathname === '/checkout' ? 'running' : ''}`} aria-label={`Корзина, ${count} шт.`}>
+          🛒{count > 0 && <b className="tb-badge">{count}</b>}
+          <span className="tb-thumb" aria-hidden>
+            <b>Корзина</b>
+            <span>{count ? `${count} шт. на ${formatPrice(total)}` : 'пока пусто'}</span>
+          </span>
+        </Link>
+        <Link to="/guestbook" className={`tb-app ${pathname === '/guestbook' ? 'running' : ''}`} aria-label="Гостевая книга">
+          📖
+          <span className="tb-thumb" aria-hidden>
+            <b>Гостевая книга</b>
+            <span>оставь запись</span>
+          </span>
         </Link>
         <div className="tb-spacer" />
         <div className="tray">
-          <span aria-hidden>🔊</span>
+          <span className="tray-ico" title="Сеть: подключено к Интернету, мош разрешён" aria-hidden>
+            📶
+          </span>
+          <span className="tray-ico" title="Громкость: 11 из 10" aria-hidden>
+            🔊
+          </span>
           <Clock />
         </div>
-        <span className="show-desktop" aria-hidden />
+        <button
+          type="button"
+          className="show-desktop"
+          onMouseEnter={() => onPeek(true)}
+          onMouseLeave={() => onPeek(false)}
+          onClick={onToggleDesktop}
+          aria-pressed={desktopShown}
+          aria-label={desktopShown ? 'Показать сайт' : 'Свернуть всё и показать рабочий стол'}
+          title="Свернуть все окна"
+        />
       </div>
     </div>
   )
@@ -240,12 +337,36 @@ function Taskbar() {
 
 export default function Layout() {
   const { pathname } = useLocation()
+  const [peek, setPeek] = useState(false)
+  const [desktop, setDesktop] = useState(false)
+  const [sparkles, setSparklesState] = useState(() => {
+    try {
+      return localStorage.getItem('ybf-sparkles') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const setSparkles = (v) => {
+    setSparklesState(v)
+    try {
+      localStorage.setItem('ybf-sparkles', v ? '1' : '0')
+    } catch {
+      /* ignore */
+    }
+  }
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+  const [lastPath, setLastPath] = useState(pathname)
+  if (lastPath !== pathname) {
+    setLastPath(pathname)
+    setDesktop(false)
+  }
   return (
     <>
-      <div className="site">
+      <BootScreen />
+      <CursorTrail enabled={sparkles} />
+      <div className={`site ${peek && !desktop ? 'peek' : ''} ${desktop ? 'hidden-desktop' : ''}`} aria-hidden={desktop}>
         <Header />
         <div className="columns">
           <div className="side-col">
@@ -256,9 +377,16 @@ export default function Layout() {
             <Outlet />
           </main>
         </div>
-        <Footer />
+        <Footer sparkles={sparkles} setSparkles={setSparkles} />
       </div>
-      <Taskbar />
+      {desktop && (
+        <button type="button" className="desktop-icon" onDoubleClick={() => setDesktop(false)} onClick={(e) => e.detail === 0 && setDesktop(false)}>
+          <img src={logo} alt="" />
+          <span>Your Broken Face.exe</span>
+        </button>
+      )}
+      <ScrollTop />
+      <Taskbar onPeek={setPeek} desktopShown={desktop} onToggleDesktop={() => setDesktop((d) => !d)} />
     </>
   )
 }
