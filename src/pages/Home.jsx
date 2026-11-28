@@ -3,6 +3,7 @@ import { PRODUCTS } from '../data/products'
 import { ProductCard, Win } from '../components/ui'
 import MerchImage from '../components/MerchImage'
 import { getProduct } from '../data/products'
+import { MillionBanner } from '../components/extras'
 
 export default function Home() {
   const hero = getProduct('party-hard-tee')
@@ -31,6 +32,7 @@ export default function Home() {
           </div>
         </div>
       </Win>
+      <MillionBanner />
       <h2 className="section-h">Новинки и хиты</h2>
       <div className="grid">
         {fresh.map((p) => (

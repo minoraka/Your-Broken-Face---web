@@ -5,6 +5,7 @@ import MerchImage from '../components/MerchImage'
 import { Badge, ProductCard, Qty, Stars, Win } from '../components/ui'
 import { useShop } from '../store/ShopContext'
 import { Lightbox } from '../components/win7'
+import { RateWidget } from '../components/extras'
 import NotFound from './NotFound'
 
 const SIZE_TABLE = [
@@ -132,6 +133,7 @@ export default function Product() {
                 </button>
               </div>
             )}
+            <RateWidget productId={product.id} />
             <button type="button" className={`link-btn ${wished ? 'on' : ''}`} onClick={() => toggleWish(product.id)}>
               {wished ? '♥ В избранном' : '♡ Добавить в избранное'}
             </button>

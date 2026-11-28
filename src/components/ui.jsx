@@ -106,6 +106,8 @@ export function ProductCard({ product }) {
   const navigate = useNavigate()
   const [menu, setMenu] = useState(null)
   const [props, setProps] = useState(false)
+  const [oos, setOos] = useState(false)
+  const [shake, setShake] = useState(0)
   const wished = wishlist.includes(product.id)
   const out = product.stock === 0
   const needsSize = !!product.sizes
@@ -143,7 +145,9 @@ export function ProductCard({ product }) {
           {product.oldPrice && <s className="old-price">{formatPrice(product.oldPrice)}</s>}
         </div>
         {out ? (
-          <span className="btn btn-disabled">Нет в наличии</span>
+          <button type="button" className="btn btn-disabled" onClick={() => setOos(true)}>
+            Нет в наличии
+          </button>
         ) : needsSize ? (
           <Link to={url} className="btn btn-green">
             Выбрать размер
@@ -169,6 +173,28 @@ export function ProductCard({ product }) {
         />
       )}
       {props && <PropertiesDialog product={product} onClose={() => setProps(false)} />}
+      {oos && (
+        <Dialog title="Ошибка" onClose={() => setOos(false)} className={shake % 2 ? 'shake' : shake ? 'shake2' : ''}>
+          <div className="msgbox">
+            <span className="msgbox-ico" aria-hidden>
+              ⛔
+            </span>
+            <p>
+              Не удаётся найти «{product.name}». Товар раскупили на последнем концерте.
+              <br />
+              <small className="muted">Код ошибки: 0x0000MOSH</small>
+            </p>
+          </div>
+          <div className="dialog-foot">
+            <button type="button" className="w7btn" onClick={() => setShake((n) => n + 1)}>
+              Повторить
+            </button>
+            <button type="button" className="w7btn" onClick={() => setOos(false)}>
+              Отмена
+            </button>
+          </div>
+        </Dialog>
+      )}
     </article>
   )
 }

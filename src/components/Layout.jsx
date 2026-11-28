@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../assets/logo.png'
 import band from '../assets/band.jpg'
 import { CATEGORIES, GIGS, PRODUCTS, formatPrice } from '../data/products'
 import { BootScreen } from './win7'
+import { applyGlass, Bsod, ClockFlyout, loadGlass, PersonalizeDialog, StickyNote, useKonami, VolumeFlyout } from './extras'
 import { CursorTrail, GigGadget, OnlineNow, ScrollTop, TagCloud } from './retro'
 import { useShop } from '../store/ShopContext'
 
@@ -25,7 +26,6 @@ function Header() {
         </NavLink>
         <NavLink to="/catalog">Каталог</NavLink>
         <NavLink to="/wishlist">Избранное</NavLink>
-        <NavLink to="/guestbook">Гостевая</NavLink>
         <NavLink to="/info">Доставка и оплата</NavLink>
         <NavLink to="/cart" className="nav-cart">
           Корзина <b className="nav-count">{count}</b>
@@ -33,7 +33,7 @@ function Header() {
       </nav>
       <div className="ticker" aria-hidden>
         <div className="ticker-track">
-          ★ Новый сингл PARTY HARD уже на CD! ★ Промокод PARTYHARD — скидка 10% ★ Бесплатная доставка от 5 000 сом ★ 13 декабря — концерт в Lenore Pub ★ Кликни правой кнопкой по товару — там кое-что есть ★ MOSH OR DIE ★
+          ★ Новый сингл PARTY HARD уже на CD! ★ Промокод PARTYHARD — скидка 10% ★ Бесплатная доставка от 5 000 сом ★ 13 декабря — концерт в Lenore Pub ★ Кликни правой кнопкой по товару — там кое-что есть ★ ↑↑↓↓←→←→BA ★ MOSH OR DIE ★
         </div>
       </div>
     </header>
@@ -149,6 +149,7 @@ function Sidebar() {
         <h3 className="box-h">Облако тегов</h3>
         <TagCloud />
       </div>
+      <StickyNote />
       <div className="box box-center">
         <h3 className="box-h">Ты посетитель №</h3>
         <Counter />
@@ -186,17 +187,17 @@ function Footer({ sparkles, setSparkles }) {
   )
 }
 
-function Clock() {
+function Clock({ onClick, active }) {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 15000)
     return () => clearInterval(t)
   }, [])
   return (
-    <div className="tray-clock">
+    <button type="button" className={`tray-clock ${active ? 'active' : ''}`} onClick={onClick} aria-expanded={active} title="Дата и время">
       <span>{now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
       <span>{now.toLocaleDateString('ru-RU')}</span>
-    </div>
+    </button>
   )
 }
 
@@ -230,22 +231,26 @@ function StartSearch() {
   )
 }
 
-function Taskbar({ onPeek, desktopShown, onToggleDesktop }) {
+function Taskbar({ onPeek, desktopShown, onToggleDesktop, onPersonalize, onShutdown }) {
   const { count, toast, dismissToast, wishlist, total } = useShop()
   const { pathname } = useLocation()
-  const [open, setOpen] = useState(false)
+  const [fly, setFly] = useState(null) // 'start' | 'clock' | 'volume'
+  const [volume, setVolume] = useState(100)
+  const open = fly === 'start'
+  const setOpen = (v) => setFly((f) => ((typeof v === 'function' ? v(f === 'start') : v) ? 'start' : null))
+  const toggleFly = (name) => setFly((f) => (f === name ? null : name))
   const menuRef = useRef(null)
   useEffect(() => {
-    if (!open) return
-    const onKey = (e) => e.key === 'Escape' && setOpen(false)
-    const onClick = (e) => menuRef.current && !menuRef.current.contains(e.target) && setOpen(false)
+    if (!fly) return
+    const onKey = (e) => e.key === 'Escape' && setFly(null)
+    const onClick = (e) => menuRef.current && !menuRef.current.contains(e.target) && setFly(null)
     window.addEventListener('keydown', onKey)
     window.addEventListener('mousedown', onClick)
     return () => {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('mousedown', onClick)
     }
-  }, [open])
+  }, [fly])
 
   return (
     <div className="taskbar-wrap" ref={menuRef}>
@@ -258,7 +263,6 @@ function Taskbar({ onPeek, desktopShown, onToggleDesktop }) {
               <Link to="/catalog?cat=posters" role="menuitem">🖼️ Постеры</Link>
               <Link to="/catalog?cat=stuff" role="menuitem">🎒 Аксессуары</Link>
               <hr />
-              <Link to="/guestbook" role="menuitem">📖 Гостевая книга</Link>
               <Link to="/info" role="menuitem">📦 Доставка и оплата</Link>
             </div>
             <StartSearch />
@@ -269,13 +273,33 @@ function Taskbar({ onPeek, desktopShown, onToggleDesktop }) {
             <Link to="/wishlist" role="menuitem">Избранное ({wishlist.length})</Link>
             <Link to="/checkout" role="menuitem">Оформить заказ</Link>
             <Link to="/" role="menuitem">Главная</Link>
-            <button type="button" className="sm-shutdown" onClick={() => setOpen(false)}>
+            <button
+              type="button"
+              role="menuitem"
+              className="sm-link"
+              onClick={() => {
+                setOpen(false)
+                onPersonalize()
+              }}
+            >
+              Персонализация
+            </button>
+            <button
+              type="button"
+              className="sm-shutdown"
+              onClick={() => {
+                setOpen(false)
+                onShutdown()
+              }}
+            >
               Завершение работы ▸
             </button>
           </div>
         </div>
       )}
-      {toast && (
+      {fly === 'clock' && <ClockFlyout />}
+      {fly === 'volume' && <VolumeFlyout volume={volume} setVolume={setVolume} />}
+      {toast && !fly && (
         <div className="balloon" role="status">
           <button type="button" className="balloon-x" onClick={dismissToast} aria-label="Закрыть уведомление">
             ✕
@@ -303,22 +327,15 @@ function Taskbar({ onPeek, desktopShown, onToggleDesktop }) {
             <span>{count ? `${count} шт. на ${formatPrice(total)}` : 'пока пусто'}</span>
           </span>
         </Link>
-        <Link to="/guestbook" className={`tb-app ${pathname === '/guestbook' ? 'running' : ''}`} aria-label="Гостевая книга">
-          📖
-          <span className="tb-thumb" aria-hidden>
-            <b>Гостевая книга</b>
-            <span>оставь запись</span>
-          </span>
-        </Link>
         <div className="tb-spacer" />
         <div className="tray">
           <span className="tray-ico" title="Сеть: подключено к Интернету, мош разрешён" aria-hidden>
             📶
           </span>
-          <span className="tray-ico" title="Громкость: 11 из 10" aria-hidden>
-            🔊
-          </span>
-          <Clock />
+          <button type="button" className={`tray-ico ${fly === 'volume' ? 'active' : ''}`} title="Громкость" aria-label="Громкость" aria-expanded={fly === 'volume'} onClick={() => toggleFly('volume')}>
+            {volume ? '🔊' : '🔇'}
+          </button>
+          <Clock onClick={() => toggleFly('clock')} active={fly === 'clock'} />
         </div>
         <button
           type="button"
@@ -338,6 +355,11 @@ function Taskbar({ onPeek, desktopShown, onToggleDesktop }) {
 export default function Layout() {
   const { pathname } = useLocation()
   const [peek, setPeek] = useState(false)
+  const [glass, setGlass] = useState(loadGlass)
+  const [personalize, setPersonalize] = useState(false)
+  const [bsod, setBsod] = useState(false)
+  useEffect(() => applyGlass(glass), [glass])
+  useKonami(useCallback(() => setBsod(true), []))
   const [desktop, setDesktop] = useState(false)
   const [sparkles, setSparklesState] = useState(() => {
     try {
@@ -386,7 +408,15 @@ export default function Layout() {
         </button>
       )}
       <ScrollTop />
-      <Taskbar onPeek={setPeek} desktopShown={desktop} onToggleDesktop={() => setDesktop((d) => !d)} />
+      <Taskbar
+        onPeek={setPeek}
+        desktopShown={desktop}
+        onToggleDesktop={() => setDesktop((d) => !d)}
+        onPersonalize={() => setPersonalize(true)}
+        onShutdown={() => setBsod(true)}
+      />
+      {personalize && <PersonalizeDialog value={glass} onChange={setGlass} onClose={() => setPersonalize(false)} />}
+      {bsod && <Bsod onClose={() => setBsod(false)} />}
     </>
   )
 }
