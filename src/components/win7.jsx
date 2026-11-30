@@ -185,43 +185,67 @@ export function Progress({ value, label, indeterminate = false }) {
   )
 }
 
-/** Экран загрузки «Запуск Windows» — один раз за сессию, клик пропускает */
+/**
+ * Экран загрузки в стиле Windows XP: чёрный экран, логотип и бегущие блоки,
+ * затем экран «Приветствие». Один раз за сессию, клик пропускает.
+ */
 export function BootScreen() {
-  const [show, setShow] = useState(() => {
+  const [stage, setStage] = useState(() => {
     try {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
-      return !sessionStorage.getItem('ybf-booted')
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'done'
+      return sessionStorage.getItem('ybf-booted') ? 'done' : 'boot'
     } catch {
-      return false
+      return 'done'
     }
   })
   const [leaving, setLeaving] = useState(false)
+  const active = stage !== 'done'
   useEffect(() => {
-    if (!show) return
+    if (!active) return
     try {
       sessionStorage.setItem('ybf-booted', '1')
     } catch {
       /* ignore */
     }
-    const a = setTimeout(() => setLeaving(true), 2300)
-    const b = setTimeout(() => setShow(false), 2800)
-    return () => {
-      clearTimeout(a)
-      clearTimeout(b)
-    }
-  }, [show])
-  if (!show) return null
-  return (
-    <div className={`boot ${leaving ? 'out' : ''}`} onClick={() => setShow(false)} role="presentation">
-      <div className="boot-orbs" aria-hidden>
-        <i />
-        <i />
-        <i />
-        <i />
+    const timers = [
+      setTimeout(() => setStage('welcome'), 3400),
+      setTimeout(() => setLeaving(true), 4900),
+      setTimeout(() => setStage('done'), 5400),
+    ]
+    return () => timers.forEach(clearTimeout)
+    // таймеры запускаются один раз при первом показе
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  if (!active) return null
+  const skip = () => setStage('done')
+  if (stage === 'welcome')
+    return (
+      <div className={`xp-welcome ${leaving ? 'out' : ''}`} onClick={skip} role="presentation">
+        <div className="xp-w-top" />
+        <div className="xp-w-mid">
+          <p>приветствие</p>
+        </div>
+        <div className="xp-w-bot" />
       </div>
-      <img src={logo} alt="" className="boot-logo" />
-      <p>Запуск Your Broken Face…</p>
-      <small>© Your Broken Face Corporation</small>
+    )
+  return (
+    <div className="xp-boot" onClick={skip} role="presentation">
+      <div className="xp-brand">
+        <img src={logo} alt="" />
+        <p>
+          <small>Your Broken Face</small>
+          Mosh<sup>pd</sup>
+        </p>
+      </div>
+      <div className="xp-bar" aria-hidden>
+        <span>
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
+      <small className="xp-copy">Copyright © 2007–2026 Your Broken Face Corporation</small>
+      <small className="xp-maker">Party Deathcore</small>
     </div>
   )
 }
