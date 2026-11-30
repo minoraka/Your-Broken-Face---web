@@ -189,19 +189,26 @@ export function Progress({ value, label, indeterminate = false }) {
  * Экран загрузки в стиле Windows XP: чёрный экран, логотип и бегущие блоки,
  * затем экран «Приветствие». Один раз за сессию, клик пропускает.
  */
-export function BootScreen() {
+export function BootScreen({ replay = 0 }) {
+  // Если браузер не даёт хранить данные (например, в превью), просто показываем загрузку
   const [stage, setStage] = useState(() => {
     try {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'done'
       return sessionStorage.getItem('ybf-booted') ? 'done' : 'boot'
     } catch {
-      return 'done'
+      return 'boot'
     }
   })
   const [leaving, setLeaving] = useState(false)
+  const [lastReplay, setLastReplay] = useState(replay)
+  if (replay !== lastReplay) {
+    // «Перезагрузка» из меню Пуск
+    setLastReplay(replay)
+    setStage('boot')
+    setLeaving(false)
+  }
   const active = stage !== 'done'
   useEffect(() => {
-    if (!active) return
+    if (stage !== 'boot') return
     try {
       sessionStorage.setItem('ybf-booted', '1')
     } catch {
@@ -213,9 +220,9 @@ export function BootScreen() {
       setTimeout(() => setStage('done'), 5400),
     ]
     return () => timers.forEach(clearTimeout)
-    // таймеры запускаются один раз при первом показе
+    // таймеры запускаются при первом показе и при каждой «Перезагрузке»
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [replay])
   if (!active) return null
   const skip = () => setStage('done')
   if (stage === 'welcome')

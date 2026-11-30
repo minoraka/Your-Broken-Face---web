@@ -231,7 +231,7 @@ function StartSearch() {
   )
 }
 
-function Taskbar({ onPeek, desktopShown, onToggleDesktop, onPersonalize, onShutdown }) {
+function Taskbar({ onPeek, desktopShown, onToggleDesktop, onPersonalize, onShutdown, onRestart }) {
   const { count, toast, dismissToast, wishlist, total } = useShop()
   const { pathname } = useLocation()
   const [fly, setFly] = useState(null) // 'start' | 'clock' | 'volume'
@@ -283,6 +283,17 @@ function Taskbar({ onPeek, desktopShown, onToggleDesktop, onPersonalize, onShutd
               }}
             >
               Персонализация
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="sm-link"
+              onClick={() => {
+                setOpen(false)
+                onRestart()
+              }}
+            >
+              Перезагрузка
             </button>
             <button
               type="button"
@@ -358,6 +369,7 @@ export default function Layout() {
   const [glass, setGlass] = useState(loadGlass)
   const [personalize, setPersonalize] = useState(false)
   const [bsod, setBsod] = useState(false)
+  const [boots, setBoots] = useState(0)
   useEffect(() => applyGlass(glass), [glass])
   useKonami(useCallback(() => setBsod(true), []))
   const [desktop, setDesktop] = useState(false)
@@ -386,7 +398,7 @@ export default function Layout() {
   }
   return (
     <>
-      <BootScreen />
+      <BootScreen replay={boots} />
       <CursorTrail enabled={sparkles} />
       <div className={`site ${peek && !desktop ? 'peek' : ''} ${desktop ? 'hidden-desktop' : ''}`} aria-hidden={desktop}>
         <Header />
@@ -414,6 +426,7 @@ export default function Layout() {
         onToggleDesktop={() => setDesktop((d) => !d)}
         onPersonalize={() => setPersonalize(true)}
         onShutdown={() => setBsod(true)}
+        onRestart={() => setBoots((n) => n + 1)}
       />
       {personalize && <PersonalizeDialog value={glass} onChange={setGlass} onClose={() => setPersonalize(false)} />}
       {bsod && <Bsod onClose={() => setBsod(false)} />}
